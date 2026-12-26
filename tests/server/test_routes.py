@@ -2183,3 +2183,18 @@ class TestConfiguredModelOrdering:
         returned = [m["id"] for m in resp.json()["data"]]
         assert "not-installed" not in returned
         assert returned == self._MODELS
+
+    def test_a_cloud_only_server_lists_its_configured_model(self):
+        # Otherwise the web UI has no model selected and cannot send.
+        model = "openrouter/openrouter/free"
+        engine = _make_engine()
+        engine.list_models.return_value = []
+        app = create_app(engine, model, config=_test_config())
+
+        with patch(
+            "openjarvis.server.cloud_router.list_local_models",
+            AsyncMock(return_value=[]),
+        ):
+            resp = TestClient(app).get("/v1/models")
+
+        assert [m["id"] for m in resp.json()["data"]] == [model]
